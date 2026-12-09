@@ -193,11 +193,12 @@ class CadToGisDialog(QDialog):
         grid.addWidget(QLabel("Options"), 12, 0, Qt.AlignmentFlag.AlignTop)
         options_wrap = QWidget(); fl = QVBoxLayout(options_wrap); fl.setContentsMargins(0,0,0,0)
         self.chk_overwrite = QCheckBox("Overwrite existing"); self.chk_overwrite.setChecked(False)
+        self.chk_single = QCheckBox("Single layer per geometry type (points / lines / polygons) — CAD layer stored as attribute 'cad_layer'"); self.chk_single.setChecked(False)
         self.chk_load = QCheckBox("Load outputs into project"); self.chk_load.setChecked(True)
         self.chk_text_attrs = QCheckBox("Extract TEXT/MTEXT to attributes (annotation points) — only selected layers"); self.chk_text_attrs.setChecked(True)
         self.chk_block_attrs = QCheckBox("Expand block attributes into fields (BLOCKS layer) — only selected layers"); self.chk_block_attrs.setChecked(True)
         self.chk_block_transform = QCheckBox("Keep block transform fields (x,y,rotation,scale) — only selected layers"); self.chk_block_transform.setChecked(True)
-        fl.addWidget(self.chk_overwrite); fl.addWidget(self.chk_load)
+        fl.addWidget(self.chk_overwrite); fl.addWidget(self.chk_single); fl.addWidget(self.chk_load)
         fl.addWidget(self.chk_text_attrs); fl.addWidget(self.chk_block_attrs); fl.addWidget(self.chk_block_transform)
         # Python package status (geopandas etc. are not shipped with QGIS)
         dep_row = QHBoxLayout()
@@ -545,7 +546,8 @@ class CadToGisDialog(QDialog):
                     out_path=out_path,
                     driver="GPKG" if driver=="GPKG" else "ESRI Shapefile",
                     overwrite=overwrite,
-                    on_progress=self._plain_log
+                    on_progress=self._plain_log,
+                    single_layer_per_geom=self.chk_single.isChecked()
                 )
             finally:
                 if temp_dir and os.path.isdir(temp_dir):
