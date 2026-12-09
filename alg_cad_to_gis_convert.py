@@ -17,7 +17,7 @@ except (ImportError, AttributeError):          # QGIS 3.22 - 3.34
     _NO_THREADING = QgsProcessingAlgorithm.Flag.FlagNoThreading
 
 class AlgCadToGisConvert(QgsProcessingAlgorithm):
-    P_INPUT='INPUT'; P_LAYERS='LAYERS'; P_SRC_EPSG='SRC_EPSG'; P_TGT_EPSG='TGT_EPSG'; P_MODE='MODE'; P_MERGE_TOL='MERGE_TOL'    ; P_DRIVER='DRIVER'; P_OUT_GPKG='OUT_GPKG'; P_OUT_FOLDER='OUT_FOLDER'; P_OVERWRITE='OVERWRITE'; P_LOAD='LOAD'; P_DWG_PREFER='DWG_PREFER'; P_DXF_VERSION='DXF_VERSION'
+    P_INPUT='INPUT'; P_LAYERS='LAYERS'; P_SRC_EPSG='SRC_EPSG'; P_TGT_EPSG='TGT_EPSG'; P_MODE='MODE'; P_MERGE_TOL='MERGE_TOL'    ; P_DRIVER='DRIVER'; P_OUT_GPKG='OUT_GPKG'; P_OUT_FOLDER='OUT_FOLDER'; P_OVERWRITE='OVERWRITE'; P_LOAD='LOAD'; P_SINGLE='SINGLE_PER_GEOM'; P_DWG_PREFER='DWG_PREFER'; P_DXF_VERSION='DXF_VERSION'
     O_SUMMARY='SUMMARY'
 
     def name(self): return 'cad_to_gis_convert'
@@ -47,6 +47,7 @@ class AlgCadToGisConvert(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterFolderDestination(self.P_OUT_FOLDER,'Output folder (for driver=SHP)', optional=True))
         self.addParameter(QgsProcessingParameterEnum(self.P_DWG_PREFER,'DWG converter preference', options=['auto','oda','libredwg'], defaultValue=0))
         self.addParameter(QgsProcessingParameterString(self.P_DXF_VERSION,'DXF version for DWG conversion', defaultValue='ACAD2013', optional=True))
+        self.addParameter(QgsProcessingParameterBoolean(self.P_SINGLE,'Single layer per geometry type (points / lines / polygons, CAD layer as attribute)', defaultValue=False))
         self.addParameter(QgsProcessingParameterBoolean(self.P_OVERWRITE,'Overwrite existing', defaultValue=False))
         self.addParameter(QgsProcessingParameterBoolean(self.P_LOAD,'Load outputs into project', defaultValue=True))
         self.addOutput(QgsProcessingOutputHtml(self.O_SUMMARY,'Conversion summary'))
@@ -77,6 +78,7 @@ class AlgCadToGisConvert(QgsProcessingAlgorithm):
         dxf_version = self.parameterAsString(parameters, self.P_DXF_VERSION, context).strip() or 'ACAD2013'
         overwrite = bool(self.parameterAsBool(parameters, self.P_OVERWRITE, context))
         do_load = bool(self.parameterAsBool(parameters, self.P_LOAD, context))
+        single = bool(self.parameterAsBool(parameters, self.P_SINGLE, context))
 
         input_for_convert = cad_path
         temp_dir = None
@@ -103,7 +105,7 @@ class AlgCadToGisConvert(QgsProcessingAlgorithm):
             if not out_path:
                 raise QgsProcessingException('Please specify output path (GPKG or folder)')
             written = write_outputs(buckets, out_path=out_path, driver=driver, overwrite=overwrite,
-                                    on_progress=feedback.pushInfo)
+                                    on_progress=feedback.pushInfo, single_layer_per_geom=single)
         finally:
             if temp_dir and os.path.isdir(temp_dir):
                 shutil.rmtree(temp_dir, ignore_errors=True)
