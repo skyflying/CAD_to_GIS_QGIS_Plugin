@@ -23,6 +23,7 @@ changelog=
         * New options: "Add loaded layers to a group" + group name, in the dialog and in the Processing algorithm (USE_GROUP, GROUP_NAME)
         * Damaged DXF files are opened with ezdxf.recover when ezdxf.readfile refuses them (conversion, layer scan, TEXT/BLOCK extraction)
         * DWG guidance message in English
+        * New option "Single layer per geometry type": one points / lines / polygons table with the CAD layer in attribute cad_layer and feat_kind (GEOMETRY / TEXT / BLOCK); dialog, Processing (SINGLE_PER_GEOM) and batch tool (--single-layer). Contributed by Oisin-JK (PR #6)
     1.5.1 - 2026-10-11
         * Security scan clean-up for plugins.qgis.org: no Bandit / detect-secrets / critical flake8 findings
         * Fixed undefined name 'gpd' in type hints (flake8 F821)

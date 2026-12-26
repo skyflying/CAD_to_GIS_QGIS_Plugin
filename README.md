@@ -63,6 +63,10 @@ This plugin adds a menu entry in QGIS that opens a clean dialog for CAD→GIS co
 
 With *Load outputs into project* on, the converted layers are added to **one layer group** (named after the CAD file, or a name you enter) at the top of the Layers panel — points above lines above polygons — so they don't mix with your existing layers. Untick *Add loaded layers to a group* for the old behaviour. The Processing algorithm has the same options (`USE_GROUP`, `GROUP_NAME`).
 
+## 🧩 Single layer per geometry type
+
+Tick *Single layer per geometry type* (Processing: `SINGLE_PER_GEOM`, batch tool: `--single-layer`) to get just three layers — `points`, `lines`, `polygons` — instead of one layer per CAD layer. The CAD layer is kept in the `cad_layer` field, and `feat_kind` tells normal geometry (`GEOMETRY`) apart from TEXT/MTEXT annotation points (`TEXT`) and block-attribute points (`BLOCK`). Thanks to @Oisin-JK (PR #6).
+
 ## 📦 Requirements & compatibility
 
 - **QGIS 3.22 – 4.x** (Qt5 and Qt6).

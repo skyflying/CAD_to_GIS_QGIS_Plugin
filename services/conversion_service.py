@@ -1255,7 +1255,7 @@ def merge_buckets_by_geometry(buckets, say=lambda m: None):
     Result keys are ("points"|"lines"|"polygons", "POINT"|"LINE"|"POLYGON").
     Every row gets:
       cad_layer : the original CAD layer name
-      feature_kind : GEOMETRY (normal entity), TEXT (annotation point) or BLOCK
+      feat_kind : GEOMETRY (normal entity), TEXT (annotation point) or BLOCK
                      (block-attribute point); TEXT/BLOCK rows come from the
                      optional augment step and keep the real CAD layer in cad_layer.
     The old "layer" / "src_layer" columns are dropped (their content is cad_layer).
@@ -1271,19 +1271,32 @@ def merge_buckets_by_geometry(buckets, say=lambda m: None):
         df = gdf.copy()
         if "src_layer" in df.columns and (layer == "BLOCKS" or str(layer).endswith("_TEXT")):
             df["cad_layer"] = df["src_layer"].astype(str)
-            df["feature_kind"] = "BLOCK" if layer == "BLOCKS" else "TEXT"
+            df["feat_kind"] = "BLOCK" if layer == "BLOCKS" else "TEXT"
         else:
             df["cad_layer"] = df["layer"].astype(str) if "layer" in df.columns else str(layer)
-            df["feature_kind"] = "GEOMETRY"
+            df["feat_kind"] = "GEOMETRY"
         df = df.drop(columns=[c for c in ("layer", "src_layer") if c in df.columns])
         groups.setdefault(g, []).append(df)
 
     out = {}
     for g, parts in groups.items():
         crs = next((p.crs for p in parts if p.crs is not None), None)
-        merged = gpd.GeoDataFrame(pd.concat(parts, ignore_index=True), geometry="geometry", crs=crs)
+        merged = pd.concat(parts, ignore_index=True)
+        # GeoPackage/SQLite field names are case-insensitive: the engine writes block
+        # attributes as ATT_<tag>, the augment step as att_<tag>. Coalesce such
+        # columns into the first one seen, otherwise the whole table fails to write.
+        seen: Dict[str, str] = {}
+        for c in list(merged.columns):
+            k = str(c).lower()
+            if k in seen:
+                keep = seen[k]
+                merged[keep] = merged[keep].combine_first(merged[c])
+                merged = merged.drop(columns=[c])
+            else:
+                seen[k] = c
+        merged = gpd.GeoDataFrame(merged, geometry="geometry", crs=crs)
         # put the identifying columns first
-        first = [c for c in ("cad_layer", "feature_kind") if c in merged.columns]
+        first = [c for c in ("cad_layer", "feat_kind") if c in merged.columns]
         merged = merged[first + [c for c in merged.columns if c not in first]]
         out[(_GEOM_TABLE_NAMES[g], g)] = merged
         say(f"[merge] {_GEOM_TABLE_NAMES[g]}: {len(merged)} features from {len(parts)} bucket(s)")
