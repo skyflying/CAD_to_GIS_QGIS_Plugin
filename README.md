@@ -90,7 +90,7 @@ DWG files are opened through an automatic fallback chain:
 | — | none | — | A dialog explains the options (download LibreDWG / set ODA path / save as DXF). |
 
 The UI shows which reader is active (**DWG reader** status) and offers *Set ODA path…*, *Download LibreDWG*, *ODA download page* and *Re-detect*.
-Tool paths are remembered in `%APPDATA%\CAD_to_GIS\dwg_tools.json` (Linux/macOS: `~/.config/CAD_to_GIS/`), shared by the standalone app and the QGIS plugin.
+Tool paths are remembered in `dwg_tools.json` in the first writable settings folder: Windows `%APPDATA%\CAD_to_GIS`, macOS `~/Library/Application Support/CAD_to_GIS`, Linux `~/.config/CAD_to_GIS` (fallbacks: `~/.cad_to_gis`, then a temp folder). Shared by the standalone app and the QGIS plugin.
 Behind a proxy/firewall, download `libredwg-<ver>-win64.zip` manually from <https://github.com/LibreDWG/libredwg/releases>, unzip it into `%APPDATA%\CAD_to_GIS\libredwg\` and press *Re-detect*.
 
 ## 🔍 How It Works
