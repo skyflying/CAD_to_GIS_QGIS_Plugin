@@ -61,11 +61,12 @@ def collect_annotations_and_blocks(
     except Exception as ex:
         raise RuntimeError(f"geopandas/shapely are required for TEXT/MTEXT/BLOCK extraction: {ex}")
 
-    import ezdxf
+    import ezdxf  # noqa: F401  (fail early if ezdxf is missing)
     out: Dict[Tuple[str,str], "gpd.GeoDataFrame"] = {}
 
     try:
-        doc = ezdxf.readfile(dxf_path)
+        from .conversion_service import read_dxf
+        doc = read_dxf(dxf_path)
     except Exception as ex:
         _say(on_progress, f"[augment] failed to read for annotations: {ex}")
         return out

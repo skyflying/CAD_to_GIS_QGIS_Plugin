@@ -328,14 +328,15 @@ def dwg_to_temp_dxf_auto(dwg_path: str, prefer: str = "auto", dxf_version: str =
 
 
 def guidance_text(version_name: str = "") -> str:
-    v = f"（此檔為 DWG {version_name}）" if version_name and version_name != "unknown" else ""
+    v = f" (this file is DWG {version_name})" if version_name and version_name != "unknown" else ""
     return (
-        f"找不到可讀取此 DWG 的工具{v}。可擇一處理：\n\n"
-        "1. 下載 LibreDWG（免費、開源，約 12 MB，免安裝；本工具可代為下載）。\n"
-        "2. 安裝 ODA File Converter（品質最佳），裝好後按「重新偵測」或手動指定 ODAFileConverter.exe。\n"
-        "   注意：ODA 官方說明非會員僅限非商業用途，公司內使用請先確認授權。\n"
-        "3. 請出圖者另存為 DXF；或在 QGIS 使用 專案 → 匯入/匯出 → 「Import Layers from DWG/DXF」。\n\n"
-        "GDAL 內建讀取器只支援 DWG R2000（AC1015）。"
+        f"No tool available to read this DWG{v}. Options:\n\n"
+        "1. Download LibreDWG (free, open source, ~12 MB, no installation; this tool can download it for you).\n"
+        "2. Install ODA File Converter (best quality), then press Re-detect or set the path to ODAFileConverter.exe.\n"
+        "   Note: ODA states that non-members may use it for non-commercial purposes only.\n"
+        "3. Ask for the drawing as DXF, or in QGIS use Project → Import/Export → "
+        "\"Import Layers from DWG/DXF\".\n\n"
+        "GDAL's built-in reader supports DWG R2000 (AC1015) only."
     )
 
 

@@ -59,6 +59,10 @@ This plugin adds a menu entry in QGIS that opens a clean dialog for CAD→GIS co
 
 ---
 
+## 🗂 Loading results
+
+With *Load outputs into project* on, the converted layers are added to **one layer group** (named after the CAD file, or a name you enter) at the top of the Layers panel — points above lines above polygons — so they don't mix with your existing layers. Untick *Add loaded layers to a group* for the old behaviour. The Processing algorithm has the same options (`USE_GROUP`, `GROUP_NAME`).
+
 ## 📦 Requirements & compatibility
 
 - **QGIS 3.22 – 4.x** (Qt5 and Qt6).

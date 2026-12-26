@@ -6,8 +6,8 @@ from qgis.PyQt.QtWidgets import (QDialog, QFileDialog, QVBoxLayout, QHBoxLayout,
     QAbstractItemView, QMessageBox, QProgressDialog)
 from qgis.PyQt.QtGui import QTextCursor
 from qgis.PyQt.QtCore import Qt, QCoreApplication
-from qgis.core import QgsVectorLayer, QgsProject
 from .services import dwg_support as dwg
+from .services.qgis_loader import load_outputs, default_group_name
 from .services import deps as _deps
 from .services import augment as _augment
 import logging
@@ -194,10 +194,18 @@ class CadToGisDialog(QDialog):
         options_wrap = QWidget(); fl = QVBoxLayout(options_wrap); fl.setContentsMargins(0,0,0,0)
         self.chk_overwrite = QCheckBox("Overwrite existing"); self.chk_overwrite.setChecked(False)
         self.chk_load = QCheckBox("Load outputs into project"); self.chk_load.setChecked(True)
+        # put loaded layers into one group (named after the CAD file) instead of the layer list root
+        self.chk_group = QCheckBox("Add loaded layers to a group"); self.chk_group.setChecked(True)
+        self.group_edit = QLineEdit(); self.group_edit.setPlaceholderText("Group name (empty = CAD file name)")
+        self.chk_load.toggled.connect(self.chk_group.setEnabled)
+        self.chk_load.toggled.connect(lambda on: self.group_edit.setEnabled(on and self.chk_group.isChecked()))
+        self.chk_group.toggled.connect(self.group_edit.setEnabled)
         self.chk_text_attrs = QCheckBox("Extract TEXT/MTEXT to attributes (annotation points) — only selected layers"); self.chk_text_attrs.setChecked(True)
         self.chk_block_attrs = QCheckBox("Expand block attributes into fields (BLOCKS layer) — only selected layers"); self.chk_block_attrs.setChecked(True)
         self.chk_block_transform = QCheckBox("Keep block transform fields (x,y,rotation,scale) — only selected layers"); self.chk_block_transform.setChecked(True)
         fl.addWidget(self.chk_overwrite); fl.addWidget(self.chk_load)
+        grp_row = QHBoxLayout(); grp_row.addWidget(self.chk_group); grp_row.addWidget(self.group_edit, 1)
+        fl.addLayout(grp_row)
         fl.addWidget(self.chk_text_attrs); fl.addWidget(self.chk_block_attrs); fl.addWidget(self.chk_block_transform)
         # Python package status (geopandas etc. are not shipped with QGIS)
         dep_row = QHBoxLayout()
@@ -438,9 +446,9 @@ class CadToGisDialog(QDialog):
                 names = dwg.gdal_cad_layers(src_for_scan)
             elif ez_ok:
                 try:
-                    import ezdxf
+                    from .services.conversion_service import read_dxf
                     self.log("<b>Reading layers via ezdxf ...</b>")
-                    doc = ezdxf.readfile(src_for_scan)
+                    doc = read_dxf(src_for_scan, self._plain_log)
                     names = sorted([str(t.dxf.name) for t in doc.layers])
                 except Exception as e:
                     self.log(f"<i>ezdxf layer scan failed:</i> {e}")
@@ -553,12 +561,11 @@ class CadToGisDialog(QDialog):
 
             # Auto load
             if do_load:
-                for w in (written or []):
-                    path = w.get("path"); name = w.get("layer")
-                    uri = path if driver == "ESRI Shapefile" else f"{path}|layername={name}"
-                    v = QgsVectorLayer(uri, name, "ogr")
-                    if v and v.isValid():
-                        QgsProject.instance().addMapLayer(v)
+                gname = self.group_edit.text().strip() or default_group_name(cad_path)
+                loaded, used = load_outputs(written, driver, group_name=gname,
+                                            use_group=self.chk_group.isChecked())
+                if loaded and used:
+                    self.log(f"Loaded {len(loaded)} layer(s) into group <b>{html.escape(used)}</b>")
 
             summary = "<h3>CAD to GIS Converter</h3><ul>" + "\n".join(
                 [f"<li><b>{html.escape(str(w.get('layer')))}</b> ({w.get('count')}) → {html.escape(str(w.get('path')))}</li>"

@@ -600,6 +600,27 @@ def _keep_merge_rows(e, layer, meta, include_3d, dist, tol, say) -> List[dict]:
     return rows
 
 
+def read_dxf(path: str, say=lambda m: None):
+    """Open a DXF with ezdxf; on a structure error retry with ezdxf.recover.
+
+    DXF files written by converters (LibreDWG, older CAD/GIS exports) often have
+    small structural defects that make ezdxf.readfile() refuse the whole file;
+    recover.readfile() repairs most of them.
+    """
+    import ezdxf
+    try:
+        return ezdxf.readfile(path)
+    except ezdxf.DXFStructureError as ex:
+        say(f"[warn] DXF structure error ({ex}); trying ezdxf.recover …")
+        from ezdxf import recover
+        doc, auditor = recover.readfile(path)
+        if auditor.has_errors:
+            say(f"[warn] recover: {len(auditor.errors)} unrecoverable error(s) — result may be incomplete")
+        if auditor.has_fixes:
+            say(f"[warn] recover: {len(auditor.fixes)} issue(s) fixed")
+        return doc
+
+
 def _precise_convert_ezdxf(
     dxf_paths: List[str],
     *,
@@ -628,7 +649,7 @@ def _precise_convert_ezdxf(
     for path in dxf_paths:
         try:
             say(f"[convert] read: {path}")
-            doc = ezdxf.readfile(path)
+            doc = read_dxf(path, say)
             msp = doc.modelspace()
         except Exception as ex:
             say(f"[error] read failed: {ex}")

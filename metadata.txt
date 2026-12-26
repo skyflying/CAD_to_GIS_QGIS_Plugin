@@ -3,7 +3,7 @@ name=CAD To GIS Convert
 qgisMinimumVersion=3.22
 qgisMaximumVersion=4.99
 description=Converts DXF/DWG into GIS layers grouped by CAD layers, with block-preserving merge, reprojection and export to GeoPackage or Shapefile.
-version=1.5.1
+version=1.6.0
 author=Mingyi Hsu
 email=skyflying07@gmail.com
 
@@ -18,6 +18,11 @@ homepage=https://github.com/skyflying
 
 hasProcessingProvider=yes
 changelog=
+    1.6.0 - 2026-12-26
+        * Loaded output layers are placed in one layer group (named after the CAD file, or a custom name) at the top of the Layers panel instead of being mixed with existing layers; points above lines above polygons
+        * New options: "Add loaded layers to a group" + group name, in the dialog and in the Processing algorithm (USE_GROUP, GROUP_NAME)
+        * Damaged DXF files are opened with ezdxf.recover when ezdxf.readfile refuses them (conversion, layer scan, TEXT/BLOCK extraction)
+        * DWG guidance message in English
     1.5.1 - 2026-10-11
         * Security scan clean-up for plugins.qgis.org: no Bandit / detect-secrets / critical flake8 findings
         * Fixed undefined name 'gpd' in type hints (flake8 F821)

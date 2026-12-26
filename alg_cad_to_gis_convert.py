@@ -1,6 +1,7 @@
 import os, shutil
-from qgis.core import (QgsProcessingAlgorithm, QgsProcessingParameterFile, QgsProcessingParameterString,    QgsProcessingParameterBoolean, QgsProcessingParameterEnum, QgsProcessingParameterNumber,    QgsProcessingParameterFileDestination, QgsProcessingParameterFolderDestination, QgsProcessingOutputHtml,    QgsVectorLayer, QgsProject, QgsProcessingException)
+from qgis.core import (QgsProcessingAlgorithm, QgsProcessingParameterFile, QgsProcessingParameterString,    QgsProcessingParameterBoolean, QgsProcessingParameterEnum, QgsProcessingParameterNumber,    QgsProcessingParameterFileDestination, QgsProcessingParameterFolderDestination, QgsProcessingOutputHtml,    QgsProcessingException)
 from .services import dwg_support as dwg
+from .services.qgis_loader import load_outputs, default_group_name
 from .services import deps as _deps
 
 # QGIS 3.36+/4 moved these enums into Qgis.*; the old class enums are gone in QGIS 4.
@@ -17,7 +18,7 @@ except (ImportError, AttributeError):          # QGIS 3.22 - 3.34
     _NO_THREADING = QgsProcessingAlgorithm.Flag.FlagNoThreading
 
 class AlgCadToGisConvert(QgsProcessingAlgorithm):
-    P_INPUT='INPUT'; P_LAYERS='LAYERS'; P_SRC_EPSG='SRC_EPSG'; P_TGT_EPSG='TGT_EPSG'; P_MODE='MODE'; P_MERGE_TOL='MERGE_TOL'    ; P_DRIVER='DRIVER'; P_OUT_GPKG='OUT_GPKG'; P_OUT_FOLDER='OUT_FOLDER'; P_OVERWRITE='OVERWRITE'; P_LOAD='LOAD'; P_DWG_PREFER='DWG_PREFER'; P_DXF_VERSION='DXF_VERSION'
+    P_INPUT='INPUT'; P_LAYERS='LAYERS'; P_SRC_EPSG='SRC_EPSG'; P_TGT_EPSG='TGT_EPSG'; P_MODE='MODE'; P_MERGE_TOL='MERGE_TOL'    ; P_DRIVER='DRIVER'; P_OUT_GPKG='OUT_GPKG'; P_OUT_FOLDER='OUT_FOLDER'; P_OVERWRITE='OVERWRITE'; P_LOAD='LOAD'; P_DWG_PREFER='DWG_PREFER'; P_DXF_VERSION='DXF_VERSION'; P_USE_GROUP='USE_GROUP'; P_GROUP='GROUP_NAME'
     O_SUMMARY='SUMMARY'
 
     def name(self): return 'cad_to_gis_convert'
@@ -49,6 +50,8 @@ class AlgCadToGisConvert(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterString(self.P_DXF_VERSION,'DXF version for DWG conversion', defaultValue='ACAD2013', optional=True))
         self.addParameter(QgsProcessingParameterBoolean(self.P_OVERWRITE,'Overwrite existing', defaultValue=False))
         self.addParameter(QgsProcessingParameterBoolean(self.P_LOAD,'Load outputs into project', defaultValue=True))
+        self.addParameter(QgsProcessingParameterBoolean(self.P_USE_GROUP,'Add loaded layers to a group', defaultValue=True))
+        self.addParameter(QgsProcessingParameterString(self.P_GROUP,'Group name (empty = CAD file name)', optional=True))
         self.addOutput(QgsProcessingOutputHtml(self.O_SUMMARY,'Conversion summary'))
 
     def processAlgorithm(self, parameters, context, feedback):
@@ -111,9 +114,8 @@ class AlgCadToGisConvert(QgsProcessingAlgorithm):
         html = '<h3>CAD to GIS Converter</h3><ul>' + '\n'.join(
             [f'<li><b>{w.get("layer")}</b> ({w.get("count")}) → {w.get("path")}</li>' for w in (written or [])]) + '</ul>'
         if do_load:
-            for w in (written or []):
-                path = w.get('path'); name = w.get('layer')
-                uri = path if driver=='ESRI Shapefile' else f"{path}|layername={name}"
-                v = QgsVectorLayer(uri, name, 'ogr')
-                if v.isValid(): QgsProject.instance().addMapLayer(v)
+            group = self.parameterAsString(parameters, self.P_GROUP, context).strip()
+            use_group = self.parameterAsBool(parameters, self.P_USE_GROUP, context)
+            load_outputs(written, driver, group_name=group or default_group_name(cad_path),
+                         use_group=use_group)
         return {self.O_SUMMARY: html}
