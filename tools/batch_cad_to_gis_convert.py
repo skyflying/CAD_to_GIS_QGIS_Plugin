@@ -21,7 +21,8 @@ def log(msg: str):
 def convert_one(cad_path: str, source_epsg: int, target_epsg: Optional[int],
                 target_layers: Optional[List[str]], block_mode: str,
                 line_merge_tol: float, driver: str, out_path: str, overwrite: bool,
-                dwg_prefer: str, dxf_version: str, layer_prefix: str = "") -> List[dict]:
+                dwg_prefer: str, dxf_version: str, layer_prefix: str = "",
+                single_layer_per_geom: bool = False) -> List[dict]:
     input_for_convert = cad_path
     temp_dir = None
     if cad_path.lower().endswith(".dwg"):
@@ -43,7 +44,8 @@ def convert_one(cad_path: str, source_epsg: int, target_epsg: Optional[int],
         written = write_outputs(buckets, out_path=out_path,
                                 driver=('GPKG' if driver.upper()=='GPKG' else 'ESRI Shapefile'),
                                 overwrite=overwrite, on_progress=lambda m: log(f"    {m}"),
-                                layer_prefix=layer_prefix) or []
+                                layer_prefix=layer_prefix,
+                                single_layer_per_geom=single_layer_per_geom) or []
     finally:
         if temp_dir and os.path.isdir(temp_dir):
             shutil.rmtree(temp_dir, ignore_errors=True)
@@ -60,6 +62,8 @@ def main():
     ap.add_argument("--mode", default="keep-merge", choices=["keep-merge","explode"])
     ap.add_argument("--merge-tol", type=float, default=0.2)
     ap.add_argument("--overwrite", action="store_true")
+    ap.add_argument("--single-layer", action="store_true",
+                    help="one points/lines/polygons table per file, CAD layer in attribute cad_layer")
     ap.add_argument("--dwg-prefer", default="auto", choices=["auto","oda","libredwg"])
     ap.add_argument("--dxf-version", default="ACAD2013")
     ap.add_argument("--oda-path", default=None, help="remember this ODAFileConverter executable")
@@ -108,14 +112,15 @@ def main():
                 written = convert_one(cad, args.src_epsg, args.tgt_epsg, target_layers,
                                       args.mode, args.merge_tol, driver, out_gpkg,
                                       args.overwrite and idx == 1, args.dwg_prefer, args.dxf_version,
-                                      layer_prefix=f"{stem}__")
+                                      layer_prefix=f"{stem}__", single_layer_per_geom=args.single_layer)
             else:
                 rel = os.path.relpath(os.path.dirname(cad), input_root)
                 sub = os.path.join(output, rel, os.path.splitext(os.path.basename(cad))[0])
                 os.makedirs(sub, exist_ok=True)
                 written = convert_one(cad, args.src_epsg, args.tgt_epsg, target_layers,
                                       args.mode, args.merge_tol, driver, sub,
-                                      args.overwrite, args.dwg_prefer, args.dxf_version)
+                                      args.overwrite, args.dwg_prefer, args.dxf_version,
+                                      single_layer_per_geom=args.single_layer)
             count = sum((w.get('count') or 0) for w in written)
             total_written += count
             print(f"[DONE] Layers: {len(written)} | Features: {count}")
