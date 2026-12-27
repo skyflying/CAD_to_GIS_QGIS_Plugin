@@ -20,6 +20,7 @@ hasProcessingProvider=yes
 changelog=
     1.6.1 - 2026-12-26
         * Fixed start-up error (PermissionError) when ~/.config is not writable (seen on macOS): DWG tool settings now go to the first writable folder (macOS ~/Library/Application Support/CAD_to_GIS, Windows %APPDATA%, Linux ~/.config, then ~/.cad_to_gis or a temp folder); settings in older locations are still found
+        * Settings and a downloaded LibreDWG are only read from folders owned by the current user and not writable by others; no fixed folder in the shared temp directory (another local user could have planted a dwg_tools.json or dwg2dxf there)
     1.6.0 - 2026-12-26
         * Loaded output layers are placed in one layer group (named after the CAD file, or a custom name) at the top of the Layers panel instead of being mixed with existing layers; points above lines above polygons
         * New options: "Add loaded layers to a group" + group name, in the dialog and in the Processing algorithm (USE_GROUP, GROUP_NAME)

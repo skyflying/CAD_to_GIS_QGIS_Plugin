@@ -79,12 +79,24 @@ def _config_dir_candidates() -> List[str]:
         xdg = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
         c.append(os.path.join(xdg, "CAD_to_GIS"))
     c.append(os.path.join(home, ".cad_to_gis"))
-    try:
-        user = re.sub(r"[^0-9A-Za-z_.-]", "_", os.path.basename(home)) or "user"
-    except Exception:
-        user = "user"
-    c.append(os.path.join(tempfile.gettempdir(), f"CAD_to_GIS-{user}"))
+    # No fixed folder under the shared temp dir: another local user could create it
+    # first and plant dwg_tools.json or a dwg2dxf binary. The last resort in
+    # config_dir() is a private mkdtemp() folder instead.
     return c
+
+
+def _is_own_dir(d: str) -> bool:
+    """True if d is a directory we may trust for settings and converter binaries:
+    owned by the current user and not writable by group/others (POSIX)."""
+    try:
+        st = os.stat(d)
+    except OSError:
+        return False
+    if os.name == "nt":
+        return os.path.isdir(d)
+    import stat as _stat
+    return (_stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid()
+            and not (st.st_mode & (_stat.S_IWGRP | _stat.S_IWOTH)))
 
 
 _CONFIG_DIR: Optional[str] = None
@@ -103,8 +115,8 @@ def config_dir() -> str:
         return _CONFIG_DIR
     for d in _config_dir_candidates():
         try:
-            os.makedirs(d, exist_ok=True)
-            if os.access(d, os.W_OK | os.X_OK):
+            os.makedirs(d, mode=0o700, exist_ok=True)
+            if _is_own_dir(d) and os.access(d, os.W_OK | os.X_OK):
                 _CONFIG_DIR = d
                 return d
         except OSError:
@@ -118,7 +130,8 @@ def _config_file() -> str:
 
 
 def load_config() -> Dict[str, str]:
-    paths = [_config_file()] + [os.path.join(d, "dwg_tools.json") for d in _config_dir_candidates()]
+    dirs = dict.fromkeys([config_dir()] + _config_dir_candidates())     # current + older locations
+    paths = [os.path.join(d, "dwg_tools.json") for d in dirs if _is_own_dir(d)]
     for p in paths:
         try:
             with open(p, "r", encoding="utf-8") as f:
@@ -220,7 +233,7 @@ def find_libredwg() -> Optional[str]:
     hits: List[str] = []
     for d in dict.fromkeys([config_dir()] + _config_dir_candidates()):   # current + older locations
         root = os.path.join(d, "libredwg")
-        if os.path.isdir(root):
+        if _is_own_dir(d) and os.path.isdir(root):
             hits += glob.glob(os.path.join(root, "**", exe), recursive=True)
     if hits:
         return os.path.abspath(sorted(hits)[-1])
